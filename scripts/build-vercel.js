@@ -60,8 +60,13 @@ copy('social/og-image-1200x630.jpg', 'og-image.jpg');
 const adminSrc = path.join(root, 'admin'); const adminOut = path.join(out, 'admin'); fs.mkdirSync(adminOut, { recursive: true });
 for (const f of fs.readdirSync(adminSrc)) fs.copyFileSync(path.join(adminSrc, f), path.join(adminOut, f));
 copy('logo/ak-logo-header.webp', 'admin/logo.webp');
+// Service pages (source: services/<slug>/index.html). %%SITE_URL%% is replaced with the canonical host.
+const svcSrc = path.join(root, 'services'); const svcPages = [];
+const copyTree = (src, dst) => { fs.mkdirSync(dst, { recursive: true }); for (const e of fs.readdirSync(src, { withFileTypes: true })) { const a = path.join(src, e.name), b = path.join(dst, e.name);
+  if (e.isDirectory()) { copyTree(a, b); if (fs.existsSync(path.join(a, 'index.html'))) svcPages.push(e.name); } else if (e.name.endsWith('.html')) fs.writeFileSync(b, fs.readFileSync(a, 'utf8').split('%%SITE_URL%%').join(host)); else fs.copyFileSync(a, b); } };
+if (fs.existsSync(svcSrc)) { copyTree(svcSrc, path.join(out, 'services')); copy('logo/ak-logo-header.webp', 'services/ak-logo.webp'); }
 // Search Console verification files (verification/*.html are served from the site root)
 const vdir = path.join(root, 'verification'); if (fs.existsSync(vdir)) for (const f of fs.readdirSync(vdir)) fs.copyFileSync(path.join(vdir, f), path.join(out, f));
 fs.writeFileSync(path.join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n${host ? `Sitemap: ${host}/sitemap.xml\n` : ''}`);
-if (host) fs.writeFileSync(path.join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${host}/</loc></url></urlset>\n`);
+if (host) fs.writeFileSync(path.join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${host}/</loc></url>${svcPages.map((n) => `<url><loc>${host}/services/${n}/</loc></url>`).join('')}</urlset>\n`);
 console.log(`[build-vercel] ${(html.length / 1024).toFixed(0)} KB index.html, ${hashes.length} inline script hash(es), site url: ${host || '(none)'}`);

@@ -20,6 +20,7 @@ function createServer() {
       return h(req, res);
     }
     let p = u.pathname === '/admin' ? '/admin/index.html' : u.pathname === '/' ? '/index.html' : u.pathname;
+    if (p.endsWith('/')) p += 'index.html';
     const f = path.normalize(path.join(site, p));
     if (!f.startsWith(site + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.statusCode = 404; return res.end('Not found'); }
     res.setHeader('Content-Type', TYPES[path.extname(f)] || 'application/octet-stream');
